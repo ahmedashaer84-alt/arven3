@@ -1,0 +1,548 @@
+{
+  "entities": {
+    "Course": {
+      "title": "Course",
+      "description": "Educational program or applied diploma listed on the ARVEN platform.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Display sequence label such as 01 through 08.",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "title": {
+          "type": "string",
+          "description": "Course or diploma title.",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "description": "Primary educational track category managed by administrators.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "instructor": {
+          "type": "string",
+          "description": "Lead instructor or expert team name.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "duration": {
+          "type": "string",
+          "description": "Human-readable duration string.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "price": {
+          "type": "string",
+          "description": "Displayed price or inquiry label.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "badge": {
+          "type": "string",
+          "description": "Optional editorial highlight label.",
+          "maxLength": 50
+        },
+        "summary": {
+          "type": "string",
+          "description": "Concise program summary.",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Bounded list of up to 10 verified program highlight points."
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "description": "Optional cover image URL (Firebase Storage HTTPS URL or local asset path).",
+          "maxLength": 1000
+        },
+        "visualKind": {
+          "type": "string",
+          "description": "Cover artwork renderer mode.",
+          "enum": [
+            "photo",
+            "artwork-cinema",
+            "artwork-language"
+          ]
+        },
+        "coverAlt": {
+          "type": "string",
+          "description": "Accessible Arabic alternative text for cover art.",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "referralUrl": {
+          "type": "string",
+          "description": "Configurable external registration or referral URL, or empty string when unset.",
+          "maxLength": 500
+        },
+        "registrationLabel": {
+          "type": "string",
+          "description": "Label shown on the registration button.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Whether the course is publicly visible on the website."
+        },
+        "isFeatured": {
+          "type": "boolean",
+          "description": "Whether the course is highlighted in the featured editorial section."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Ascending display order integer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "code",
+        "title",
+        "category",
+        "instructor",
+        "duration",
+        "price",
+        "badge",
+        "summary",
+        "highlights",
+        "coverImageUrl",
+        "visualKind",
+        "coverAlt",
+        "referralUrl",
+        "registrationLabel",
+        "isPublished",
+        "isFeatured",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Publicly readable brand, hero, theme, section layout, contact, announcement, footer, and SEO settings managed by administrators.",
+      "type": "object",
+      "properties": {
+        "brandName": {
+          "type": "string",
+          "description": "Primary Arabic brand name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "brandSubname": {
+          "type": "string",
+          "description": "Secondary brand wordmark (e.g., ARVEN).",
+          "maxLength": 40
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "Optional custom logo URL stored in Firebase Storage or HTTPS.",
+          "maxLength": 1000
+        },
+        "accentColor": {
+          "type": "string",
+          "description": "Primary accent hex color.",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "accentSecondaryColor": {
+          "type": "string",
+          "description": "Secondary warm highlight hex color.",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "backgroundColor": {
+          "type": "string",
+          "description": "Primary page canvas hex color.",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "surfaceColor": {
+          "type": "string",
+          "description": "Elevated panel surface hex color.",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "heroBadge": {
+          "type": "string",
+          "description": "Editorial kicker above the hero headline.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "heroHeadline": {
+          "type": "string",
+          "description": "Primary Arabic hero headline.",
+          "minLength": 5,
+          "maxLength": 200
+        },
+        "heroDescription": {
+          "type": "string",
+          "description": "Hero supporting description.",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "heroPrimaryCtaLabel": {
+          "type": "string",
+          "description": "Primary hero CTA label.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "heroSecondaryCtaLabel": {
+          "type": "string",
+          "description": "Secondary hero CTA label.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "heroImageUrl": {
+          "type": "string",
+          "description": "Optional custom hero banner override image URL.",
+          "maxLength": 1000
+        },
+        "heroScopeNote": {
+          "type": "string",
+          "description": "Optional factual curation note below hero CTAs.",
+          "maxLength": 160
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "description": "Digits-only international WhatsApp number, or empty string when unset.",
+          "maxLength": 24,
+          "pattern": "^[0-9]{0,20}$"
+        },
+        "defaultConsultationUrl": {
+          "type": "string",
+          "description": "Optional external consultation booking HTTPS URL.",
+          "maxLength": 500
+        },
+        "instagramPersonal": {
+          "type": "string",
+          "description": "Personal Instagram handle.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "instagramBrand": {
+          "type": "string",
+          "description": "Brand Instagram handle.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "announcementEnabled": {
+          "type": "boolean",
+          "description": "Controls visibility of the top announcement strip."
+        },
+        "announcementText": {
+          "type": "string",
+          "description": "Announcement banner copy.",
+          "maxLength": 240
+        },
+        "announcementLinkText": {
+          "type": "string",
+          "description": "Announcement banner action text.",
+          "maxLength": 80
+        },
+        "announcementLinkHref": {
+          "type": "string",
+          "description": "Announcement banner anchor or destination href.",
+          "maxLength": 120
+        },
+        "closingKicker": {
+          "type": "string",
+          "description": "Closing CTA kicker text.",
+          "maxLength": 120
+        },
+        "closingHeadline": {
+          "type": "string",
+          "description": "Closing CTA headline.",
+          "maxLength": 200
+        },
+        "closingDescription": {
+          "type": "string",
+          "description": "Closing CTA supporting paragraph.",
+          "maxLength": 400
+        },
+        "closingPrimaryCtaLabel": {
+          "type": "string",
+          "description": "Closing CTA primary button label.",
+          "maxLength": 80
+        },
+        "footerTagline": {
+          "type": "string",
+          "description": "Short descriptive sentence in the footer.",
+          "maxLength": 240
+        },
+        "footerCopyright": {
+          "type": "string",
+          "description": "Footer copyright notice.",
+          "maxLength": 160
+        },
+        "footerSubnote": {
+          "type": "string",
+          "description": "Secondary footer line.",
+          "maxLength": 160
+        },
+        "seoTitle": {
+          "type": "string",
+          "description": "Document title and OpenGraph title.",
+          "maxLength": 160
+        },
+        "seoDescription": {
+          "type": "string",
+          "description": "Meta description and OpenGraph description.",
+          "maxLength": 320
+        },
+        "seoOgImage": {
+          "type": "string",
+          "description": "Optional OpenGraph share image URL.",
+          "maxLength": 1000
+        },
+        "categories": {
+          "type": "array",
+          "description": "Bounded list of up to 12 managed course categories."
+        },
+        "homeSections": {
+          "type": "array",
+          "description": "Bounded ordered list of homepage section visibility and order settings (up to 10 items)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last settings update."
+        }
+      },
+      "required": [
+        "heroBadge",
+        "heroHeadline",
+        "heroDescription",
+        "heroPrimaryCtaLabel",
+        "heroSecondaryCtaLabel",
+        "whatsappNumber",
+        "instagramPersonal",
+        "instagramBrand",
+        "announcementEnabled",
+        "announcementText",
+        "announcementLinkText",
+        "announcementLinkHref",
+        "updatedAt"
+      ]
+    },
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Editable editorial content blocks for Why These Programs, Interactive Learning Paths, and FAQ stored at /siteContent/public.",
+      "type": "object",
+      "properties": {
+        "whyKicker": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "whyHeadline": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "whyDescription": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "whyNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "whyPillars": {
+          "type": "array",
+          "description": "Bounded list of up to 10 editorial pillars."
+        },
+        "learningPathKicker": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "learningPathHeadline": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "learningPathDescription": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "learningPaths": {
+          "type": "array",
+          "description": "Bounded list of up to 12 learning path track definitions."
+        },
+        "faqKicker": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "faqHeadline": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "faqDescription": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "faqItems": {
+          "type": "array",
+          "description": "Bounded list of up to 30 FAQ accordion items."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last content update."
+        }
+      },
+      "required": [
+        "whyKicker",
+        "whyHeadline",
+        "whyDescription",
+        "whyNote",
+        "whyPillars",
+        "learningPathKicker",
+        "learningPathHeadline",
+        "learningPathDescription",
+        "learningPaths",
+        "faqKicker",
+        "faqHeadline",
+        "faqDescription",
+        "faqItems",
+        "updatedAt"
+      ]
+    },
+    "ClickEvent": {
+      "title": "ClickEvent",
+      "description": "Analytics event recording a registration or WhatsApp click for a published course.",
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "description": "Type of user conversion interaction.",
+          "enum": [
+            "registration_click",
+            "whatsapp_click"
+          ]
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Document ID of the published course associated with the click.",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseTitle": {
+          "type": "string",
+          "description": "Snapshot title of the course at the time of the click.",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the click occurred."
+        }
+      },
+      "required": [
+        "eventType",
+        "courseId",
+        "courseTitle",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator identity bound to a Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified administrator Google email address.",
+          "minLength": 5,
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "description": "Explicit administrator role identifier.",
+          "enum": [
+            "admin"
+          ]
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether administrator privileges are currently enabled."
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "UID of the administrator who authorized this record.",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "role",
+        "active",
+        "grantedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/courses/{courseId}": {
+      "schema": {
+        "$ref": "#/entities/Course"
+      },
+      "description": "Catalog of ARVEN educational programs and diplomas. Publicly readable only when isPublished is true; writable only by active administrators."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/SiteSettings"
+      },
+      "description": "Public site configuration stored at /siteSettings/public. Readable publicly; writable only by active administrators."
+    },
+    "/siteContent/{contentId}": {
+      "schema": {
+        "$ref": "#/entities/SiteContent"
+      },
+      "description": "Public editorial sections (Why Programs, Learning Paths, FAQ) stored at /siteContent/public. Readable publicly; writable only by active administrators."
+    },
+    "/clickEvents/{eventId}": {
+      "schema": {
+        "$ref": "#/entities/ClickEvent"
+      },
+      "description": "Write-only public conversion click events for published courses. Private analytics reads are restricted exclusively to active administrators."
+    },
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "UID-keyed administrator allowlist. Isolated from public access; prevents user self-promotion."
+    }
+  }
+}

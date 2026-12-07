@@ -1,0 +1,6 @@
+{
+  "name": "أحمد الشاعر | ARVEN",
+  "description": "منصة البرامج والدبلومات التطبيقية — مجموعة منتقاة بعناية من البرامج العملية في الذكاء الاصطناعي، صناعة المحتوى، التسويق الرقمي، المبيعات، واللغات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

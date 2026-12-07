@@ -1,0 +1,42 @@
+rules_version = '2';
+
+// Firebase Storage Security Rules for ARVEN (project: arven-ffd85)
+// Publish these rules in Firebase Console -> Storage -> Rules after enabling Storage.
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Global default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isVerifiedAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'ahmedashaer84@gmail.com'
+          || (
+            firestore.exists(/databases/ai-studio-arven-7b17c696-7d85-4358-9e45-3e8d4b31ce14/documents/admins/$(request.auth.uid))
+            && firestore.get(/databases/ai-studio-arven-7b17c696-7d85-4358-9e45-3e8d4b31ce14/documents/admins/$(request.auth.uid)).data.active == true
+            && firestore.get(/databases/ai-studio-arven-7b17c696-7d85-4358-9e45-3e8d4b31ce14/documents/admins/$(request.auth.uid)).data.role == 'admin'
+          )
+        );
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|avif|gif)');
+    }
+
+    // Publicly viewable ARVEN media (course covers, brand logo, hero banners, SEO share cards)
+    match /arven-media/{folder}/{fileName} {
+      allow read: if folder in ['courses', 'branding', 'hero', 'seo'];
+      allow create, update: if folder in ['courses', 'branding', 'hero', 'seo']
+        && fileName.size() <= 160
+        && isVerifiedAdmin()
+        && isValidImageUpload();
+      allow delete: if folder in ['courses', 'branding', 'hero', 'seo']
+        && isVerifiedAdmin();
+    }
+  }
+}

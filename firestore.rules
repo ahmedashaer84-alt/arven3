@@ -1,0 +1,553 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // One-time bootstrap check strictly bound to Firebase Auth verified Google email
+    function isPrimaryOwnerBootstrap() {
+      return isVerifiedUser() && request.auth.token.email == 'ahmedashaer84@gmail.com';
+    }
+
+    // UID-bound active administrator verification (Master Source of Truth)
+    function isAdmin() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isValidOptionalMediaUrl(val) {
+      return val is string
+        && val.size() <= 1000
+        && (val == '' || val.matches('^https://.*') || val.matches('^/src/assets/.*'));
+    }
+
+    function isValidOptionalHttpsUrl(val) {
+      return val is string
+        && val.size() <= 500
+        && (val == '' || val.matches('^https://.*'));
+    }
+
+    function isValidAnnouncementHref(val) {
+      return val is string
+        && val.size() <= 120
+        && (val == '' || val.matches('^#[a-zA-Z0-9_\\-]+$') || val.matches('^https://.*'));
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isOptionalBoundedString(data, key, minLen, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() >= minLen && data[key].size() <= maxLen);
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidCourse(data) {
+      return data.keys().hasAll([
+          'code',
+          'title',
+          'category',
+          'instructor',
+          'duration',
+          'price',
+          'badge',
+          'summary',
+          'highlights',
+          'coverImageUrl',
+          'visualKind',
+          'coverAlt',
+          'referralUrl',
+          'registrationLabel',
+          'isPublished',
+          'isFeatured',
+          'sortOrder',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code',
+          'title',
+          'category',
+          'instructor',
+          'duration',
+          'price',
+          'badge',
+          'summary',
+          'highlights',
+          'coverImageUrl',
+          'visualKind',
+          'coverAlt',
+          'referralUrl',
+          'registrationLabel',
+          'isPublished',
+          'isFeatured',
+          'sortOrder',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 10
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
+        && data.instructor is string && data.instructor.size() >= 2 && data.instructor.size() <= 100
+        && data.duration is string && data.duration.size() >= 2 && data.duration.size() <= 80
+        && data.price is string && data.price.size() >= 1 && data.price.size() <= 60
+        && data.badge is string && data.badge.size() <= 50
+        && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 500
+        && data.highlights is list
+        && data.highlights.size() <= 10
+        && (data.highlights.size() == 0 || (data.highlights[0] is string && data.highlights[0].size() <= 200))
+        && isValidOptionalMediaUrl(data.coverImageUrl)
+        && data.visualKind is string && data.visualKind in [
+          'photo',
+          'artwork-cinema',
+          'artwork-language'
+        ]
+        && data.coverAlt is string && data.coverAlt.size() >= 4 && data.coverAlt.size() <= 240
+        && isValidOptionalHttpsUrl(data.referralUrl)
+        && data.registrationLabel is string && data.registrationLabel.size() >= 2 && data.registrationLabel.size() <= 60
+        && data.isPublished is bool
+        && data.isFeatured is bool
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'heroBadge',
+          'heroHeadline',
+          'heroDescription',
+          'heroPrimaryCtaLabel',
+          'heroSecondaryCtaLabel',
+          'whatsappNumber',
+          'instagramPersonal',
+          'instagramBrand',
+          'announcementEnabled',
+          'announcementText',
+          'announcementLinkText',
+          'announcementLinkHref',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'brandName',
+          'brandSubname',
+          'logoUrl',
+          'accentColor',
+          'accentSecondaryColor',
+          'backgroundColor',
+          'surfaceColor',
+          'heroBadge',
+          'heroHeadline',
+          'heroDescription',
+          'heroPrimaryCtaLabel',
+          'heroSecondaryCtaLabel',
+          'heroImageUrl',
+          'heroScopeNote',
+          'whatsappNumber',
+          'defaultConsultationUrl',
+          'instagramPersonal',
+          'instagramBrand',
+          'announcementEnabled',
+          'announcementText',
+          'announcementLinkText',
+          'announcementLinkHref',
+          'closingKicker',
+          'closingHeadline',
+          'closingDescription',
+          'closingPrimaryCtaLabel',
+          'footerTagline',
+          'footerCopyright',
+          'footerSubnote',
+          'seoTitle',
+          'seoDescription',
+          'seoOgImage',
+          'categories',
+          'homeSections',
+          'updatedAt'
+        ])
+        && data.heroBadge is string && data.heroBadge.size() >= 2 && data.heroBadge.size() <= 120
+        && data.heroHeadline is string && data.heroHeadline.size() >= 5 && data.heroHeadline.size() <= 200
+        && data.heroDescription is string && data.heroDescription.size() >= 10 && data.heroDescription.size() <= 400
+        && data.heroPrimaryCtaLabel is string && data.heroPrimaryCtaLabel.size() >= 2 && data.heroPrimaryCtaLabel.size() <= 80
+        && data.heroSecondaryCtaLabel is string && data.heroSecondaryCtaLabel.size() >= 2 && data.heroSecondaryCtaLabel.size() <= 80
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 24 && data.whatsappNumber.matches('^[0-9]{0,20}$')
+        && data.instagramPersonal is string && data.instagramPersonal.size() >= 2 && data.instagramPersonal.size() <= 60
+        && data.instagramBrand is string && data.instagramBrand.size() >= 2 && data.instagramBrand.size() <= 60
+        && data.announcementEnabled is bool
+        && data.announcementText is string && data.announcementText.size() <= 240
+        && data.announcementLinkText is string && data.announcementLinkText.size() <= 80
+        && isValidAnnouncementHref(data.announcementLinkHref)
+        && isOptionalBoundedString(data, 'brandName', 2, 80)
+        && isOptionalBoundedString(data, 'brandSubname', 0, 40)
+        && (!('logoUrl' in data) || isValidOptionalMediaUrl(data.logoUrl))
+        && (!('accentColor' in data) || isValidHexColor(data.accentColor))
+        && (!('accentSecondaryColor' in data) || isValidHexColor(data.accentSecondaryColor))
+        && (!('backgroundColor' in data) || isValidHexColor(data.backgroundColor))
+        && (!('surfaceColor' in data) || isValidHexColor(data.surfaceColor))
+        && (!('heroImageUrl' in data) || isValidOptionalMediaUrl(data.heroImageUrl))
+        && isOptionalBoundedString(data, 'heroScopeNote', 0, 160)
+        && (!('defaultConsultationUrl' in data) || isValidOptionalHttpsUrl(data.defaultConsultationUrl))
+        && isOptionalBoundedString(data, 'closingKicker', 0, 120)
+        && isOptionalBoundedString(data, 'closingHeadline', 0, 200)
+        && isOptionalBoundedString(data, 'closingDescription', 0, 400)
+        && isOptionalBoundedString(data, 'closingPrimaryCtaLabel', 0, 80)
+        && isOptionalBoundedString(data, 'footerTagline', 0, 240)
+        && isOptionalBoundedString(data, 'footerCopyright', 0, 160)
+        && isOptionalBoundedString(data, 'footerSubnote', 0, 160)
+        && isOptionalBoundedString(data, 'seoTitle', 0, 160)
+        && isOptionalBoundedString(data, 'seoDescription', 0, 320)
+        && (!('seoOgImage' in data) || isValidOptionalMediaUrl(data.seoOgImage))
+        && (!('categories' in data) || (
+          data.categories is list
+          && data.categories.size() >= 1
+          && data.categories.size() <= 12
+          && data.categories[0] is string
+          && data.categories[0].size() >= 2
+          && data.categories[0].size() <= 60
+        ))
+        && (!('homeSections' in data) || (
+          data.homeSections is list
+          && data.homeSections.size() >= 1
+          && data.homeSections.size() <= 10
+          && data.homeSections[0] is map
+        ))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteContent(data) {
+      return data.keys().hasAll([
+          'whyKicker',
+          'whyHeadline',
+          'whyDescription',
+          'whyNote',
+          'whyPillars',
+          'learningPathKicker',
+          'learningPathHeadline',
+          'learningPathDescription',
+          'learningPaths',
+          'faqKicker',
+          'faqHeadline',
+          'faqDescription',
+          'faqItems',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'whyKicker',
+          'whyHeadline',
+          'whyDescription',
+          'whyNote',
+          'whyPillars',
+          'learningPathKicker',
+          'learningPathHeadline',
+          'learningPathDescription',
+          'learningPaths',
+          'faqKicker',
+          'faqHeadline',
+          'faqDescription',
+          'faqItems',
+          'updatedAt'
+        ])
+        && data.whyKicker is string && data.whyKicker.size() <= 120
+        && data.whyHeadline is string && data.whyHeadline.size() >= 2 && data.whyHeadline.size() <= 180
+        && data.whyDescription is string && data.whyDescription.size() <= 500
+        && data.whyNote is string && data.whyNote.size() <= 400
+        && data.whyPillars is list && data.whyPillars.size() <= 10
+        && (data.whyPillars.size() == 0 || data.whyPillars[0] is map)
+        && data.learningPathKicker is string && data.learningPathKicker.size() <= 120
+        && data.learningPathHeadline is string && data.learningPathHeadline.size() >= 2 && data.learningPathHeadline.size() <= 180
+        && data.learningPathDescription is string && data.learningPathDescription.size() <= 400
+        && data.learningPaths is list && data.learningPaths.size() <= 12
+        && (data.learningPaths.size() == 0 || data.learningPaths[0] is map)
+        && data.faqKicker is string && data.faqKicker.size() <= 120
+        && data.faqHeadline is string && data.faqHeadline.size() >= 2 && data.faqHeadline.size() <= 180
+        && data.faqDescription is string && data.faqDescription.size() <= 400
+        && data.faqItems is list && data.faqItems.size() <= 30
+        && (data.faqItems.size() == 0 || data.faqItems[0] is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClickEvent(data) {
+      return data.keys().hasAll([
+          'eventType',
+          'courseId',
+          'courseTitle',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'eventType',
+          'courseId',
+          'courseTitle',
+          'createdAt'
+        ])
+        && data.eventType is string && data.eventType in ['registration_click', 'whatsapp_click']
+        && data.courseId is string && data.courseId.size() >= 2 && data.courseId.size() <= 128 && data.courseId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.courseTitle is string && data.courseTitle.size() >= 2 && data.courseTitle.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data, adminUid) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'role',
+          'active',
+          'grantedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'role',
+          'active',
+          'grantedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string && data.uid == adminUid && data.uid.size() >= 6 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 254
+        && data.role is string && data.role == 'admin'
+        && data.active is bool
+        && data.grantedBy is string && data.grantedBy.size() >= 6 && data.grantedBy.size() <= 128 && data.grantedBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection 1: courses
+    // -------------------------------------------------------------------------
+    match /courses/{courseId} {
+      // Public visitors may read published courses only; active admins may read all
+      allow get: if isValidId(courseId) && (isAdmin() || (resource != null && existing().isPublished == true));
+      allow list: if isAdmin() || existing().isPublished == true;
+
+      // Strict admin-only writes with full schema validation and temporal integrity
+      allow create: if isVerifiedUser()
+        && isValidId(courseId)
+        && isValidCourse(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(courseId)
+        && isValidCourse(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'code',
+          'title',
+          'category',
+          'instructor',
+          'duration',
+          'price',
+          'badge',
+          'summary',
+          'highlights',
+          'coverImageUrl',
+          'visualKind',
+          'coverAlt',
+          'referralUrl',
+          'registrationLabel',
+          'isPublished',
+          'isFeatured',
+          'sortOrder',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser()
+        && isValidId(courseId)
+        && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection 2: siteSettings
+    // -------------------------------------------------------------------------
+    match /siteSettings/{settingId} {
+      // Only the 'public' settings document is publicly readable; no blanket list
+      allow get: if isValidId(settingId) && (settingId == 'public' || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(settingId)
+        && settingId == 'public'
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(settingId)
+        && settingId == 'public'
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName',
+          'brandSubname',
+          'logoUrl',
+          'accentColor',
+          'accentSecondaryColor',
+          'backgroundColor',
+          'surfaceColor',
+          'heroBadge',
+          'heroHeadline',
+          'heroDescription',
+          'heroPrimaryCtaLabel',
+          'heroSecondaryCtaLabel',
+          'heroImageUrl',
+          'heroScopeNote',
+          'whatsappNumber',
+          'defaultConsultationUrl',
+          'instagramPersonal',
+          'instagramBrand',
+          'announcementEnabled',
+          'announcementText',
+          'announcementLinkText',
+          'announcementLinkHref',
+          'closingKicker',
+          'closingHeadline',
+          'closingDescription',
+          'closingPrimaryCtaLabel',
+          'footerTagline',
+          'footerCopyright',
+          'footerSubnote',
+          'seoTitle',
+          'seoDescription',
+          'seoOgImage',
+          'categories',
+          'homeSections',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection 3: siteContent (Why Programs, Learning Paths, FAQ)
+    // -------------------------------------------------------------------------
+    match /siteContent/{contentId} {
+      allow get: if isValidId(contentId) && (contentId == 'public' || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(contentId)
+        && contentId == 'public'
+        && isValidSiteContent(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(contentId)
+        && contentId == 'public'
+        && isValidSiteContent(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'whyKicker',
+          'whyHeadline',
+          'whyDescription',
+          'whyNote',
+          'whyPillars',
+          'learningPathKicker',
+          'learningPathHeadline',
+          'learningPathDescription',
+          'learningPaths',
+          'faqKicker',
+          'faqHeadline',
+          'faqDescription',
+          'faqItems',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection 4: clickEvents (Private Analytics)
+    // -------------------------------------------------------------------------
+    match /clickEvents/{eventId} {
+      // Private analytics: readable strictly by verified active administrators only
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+
+      // Public visitors may create strictly validated click events for existing published courses
+      allow create: if isValidId(eventId)
+        && isValidClickEvent(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/courses/$(incoming().courseId))
+        && get(/databases/$(database)/documents/courses/$(incoming().courseId)).data.isPublished == true;
+
+      // Immutable event log: no client updates or deletes
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection 5: admins (UID-Bound Administrator Authorization)
+    // -------------------------------------------------------------------------
+    match /admins/{adminUid} {
+      // PII isolated: verified users can only check their own UID status; admins can inspect roster
+      allow get: if isValidId(adminUid) && isVerifiedUser() && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+
+      // Zero self-promotion for regular users.
+      allow create: if isVerifiedUser()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming(), adminUid)
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isPrimaryOwnerBootstrap() && adminUid == request.auth.uid && incoming().email == request.auth.token.email && incoming().active == true)
+          || isAdmin()
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming(), adminUid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().grantedBy == existing().grantedBy
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role', 'active', 'updatedAt'])
+        && (adminUid != request.auth.uid || incoming().active == true)
+        && isAdmin();
+
+      allow delete: if isVerifiedUser()
+        && isValidId(adminUid)
+        && adminUid != request.auth.uid
+        && isAdmin();
+    }
+  }
+}
